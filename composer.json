@@ -1,0 +1,15 @@
+{
+    "name": "creativestyle/magesuite-ai-core",
+    "description": "Shared AI provider configuration for MageSuite modules",
+    "type": "magento2-module",
+    "homepage": "https://creativestyle.de",
+    "license": "OSL-3.0",
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "MageSuite\\AiCore\\": ""
+        }
+    }
+}
