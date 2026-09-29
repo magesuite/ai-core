@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <ai_core>
+            <providers>
+                <anthropic>
+                    <model>claude-sonnet-5</model>
+                </anthropic>
+                <openrouter>
+                    <model>anthropic/claude-sonnet-5</model>
+                </openrouter>
+                <openai>
+                    <model>gpt-5-mini</model>
+                </openai>
+                <local>
+                    <endpoint>http://ollama:11434</endpoint>
+                    <model>qwen2.5vl</model>
+                    <num_ctx>8192</num_ctx>
+                    <keep_alive>30m</keep_alive>
+                </local>
+            </providers>
+        </ai_core>
+    </default>
+</config>

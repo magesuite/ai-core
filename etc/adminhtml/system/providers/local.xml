@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<include xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_include.xsd">
+    <group id="local" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
+        <label>Local / Self-hosted (Ollama-compatible)</label>
+        <field id="endpoint" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+            <label>Endpoint</label>
+            <comment>Base URL of the Ollama-compatible server, e.g. http://ollama:11434</comment>
+        </field>
+        <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+            <label>Model</label>
+            <comment>A model pulled on the server, e.g. qwen2.5vl for documents and images or qwen3 for text.</comment>
+        </field>
+        <field id="num_ctx" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+            <label>Context Window (num_ctx)</label>
+            <comment>Context size in tokens. It must fit the prompt, any attached images and the response. High-resolution document images produce thousands of image tokens, so a small context (e.g. the 4096 Ollama default) rejects the request.</comment>
+            <validate>validate-number validate-greater-than-zero</validate>
+        </field>
+        <field id="keep_alive" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+            <label>Model Keep-Alive</label>
+            <comment>How long Ollama keeps the model loaded in memory after a request, e.g. 30m, 1h, or -1 to keep it loaded indefinitely. Set to 0 to unload immediately.</comment>
+        </field>
+    </group>
+</include>

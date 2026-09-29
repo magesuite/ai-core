@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<include xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_include.xsd">
+    <group id="providers" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+        <label>AI Providers</label>
+        <include path="MageSuite_AiCore::system/providers/anthropic.xml"/>
+        <include path="MageSuite_AiCore::system/providers/openrouter.xml"/>
+        <include path="MageSuite_AiCore::system/providers/openai.xml"/>
+        <include path="MageSuite_AiCore::system/providers/local.xml"/>
+    </group>
+</include>
