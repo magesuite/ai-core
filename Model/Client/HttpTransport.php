@@ -6,10 +6,14 @@ namespace MageSuite\AiCore\Model\Client;
 
 class HttpTransport
 {
+    protected const string CONTENT_TYPE_JSON = 'application/json';
+    protected const string CONTENT_TYPE_MULTIPART = 'multipart/form-data; boundary=%s';
+
     public function __construct(
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \MageSuite\AiCore\Model\Client\PayloadRedactor $payloadRedactor,
+        protected \MageSuite\AiCore\Model\Client\MultipartBodyBuilder $multipartBodyBuilder,
         protected \Psr\Log\LoggerInterface $logger
     ) {
     }
@@ -17,23 +21,43 @@ class HttpTransport
     /**
      * @throws \Magento\Framework\Exception\LocalizedException
      */
-    public function post(
-        string $providerCode,
-        string $url,
-        array $headers,
-        array $payload,
-        int $timeout,
-        ?\Psr\Log\LoggerInterface $debugLogger = null
-    ): array {
-        $debugLogger?->debug(sprintf('%s request', $providerCode), [
-            'url' => $url,
-            'payload' => $this->payloadRedactor->redact($payload),
+    public function post(\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest): array
+    {
+        $httpRequest->getDebugLogger()?->debug(sprintf('%s request', $httpRequest->getProviderCode()), [
+            'url' => $httpRequest->getUrl(),
+            'payload' => $this->payloadRedactor->redact($httpRequest->getPayload()),
         ]);
 
-        $curl = $this->createCurl($headers, $timeout);
+        return $this->send($httpRequest, $this->json->serialize($httpRequest->getPayload()), self::CONTENT_TYPE_JSON);
+    }
+
+    /**
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    public function postMultipart(\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest): array
+    {
+        $httpRequest->getDebugLogger()?->debug(sprintf('%s request', $httpRequest->getProviderCode()), [
+            'url' => $httpRequest->getUrl(),
+            'payload' => $this->payloadRedactor->redact($httpRequest->getPayload()),
+            'files' => array_map(fn (\MageSuite\AiCore\Model\Data\ContentPart $filePart): string => $filePart->getMimeType(), $httpRequest->getFileParts()),
+        ]);
+
+        $boundary = $this->multipartBodyBuilder->createBoundary();
+        $body = $this->multipartBodyBuilder->build($httpRequest, $boundary);
+
+        return $this->send($httpRequest, $body, sprintf(self::CONTENT_TYPE_MULTIPART, $boundary));
+    }
+
+    /**
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    protected function send(\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest, string $body, string $contentType): array
+    {
+        $providerCode = $httpRequest->getProviderCode();
+        $curl = $this->createCurl($httpRequest->getHeaders(), $contentType, $httpRequest->getTimeout());
 
         try {
-            $curl->post($url, $this->json->serialize($payload));
+            $curl->post($httpRequest->getUrl(), $body);
         } catch (\Exception $exception) {
             $this->logger->error(sprintf('AI %s request failed: %s', $providerCode, $exception->getMessage()));
 
@@ -43,27 +67,31 @@ class HttpTransport
             );
         }
 
-        if ($debugLogger !== null) {
-            $this->logResponse($debugLogger, $providerCode, $curl->getStatus(), $curl->getBody());
-        }
+        $this->logResponse($httpRequest, $curl->getStatus(), $curl->getBody());
 
         return $this->parseResponse($providerCode, $curl->getStatus(), $curl->getBody());
     }
 
-    protected function logResponse(\Psr\Log\LoggerInterface $debugLogger, string $providerCode, int $status, string $body): void
+    protected function logResponse(\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest, int $status, string $body): void
     {
+        $debugLogger = $httpRequest->getDebugLogger();
+
+        if ($debugLogger === null) {
+            return;
+        }
+
         $response = $this->unserialize($body);
 
-        $debugLogger->debug(sprintf('%s response (HTTP %d)', $providerCode, $status), [
+        $debugLogger->debug(sprintf('%s response (HTTP %d)', $httpRequest->getProviderCode(), $status), [
             'body' => $response !== null ? $this->payloadRedactor->redact($response) : $this->payloadRedactor->truncate($body),
         ]);
     }
 
-    protected function createCurl(array $headers, int $timeout): \Magento\Framework\HTTP\Client\Curl
+    protected function createCurl(array $headers, string $contentType, int $timeout): \Magento\Framework\HTTP\Client\Curl
     {
         $curl = $this->curlFactory->create();
         $curl->setOption(CURLOPT_TIMEOUT, $timeout);
-        $curl->addHeader('content-type', 'application/json');
+        $curl->addHeader('content-type', $contentType);
 
         foreach ($headers as $name => $value) {
             $curl->addHeader($name, $value);

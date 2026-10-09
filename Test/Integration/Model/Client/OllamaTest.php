@@ -21,7 +21,7 @@ class OllamaTest extends \PHPUnit\Framework\TestCase
     #[\Magento\TestFramework\Fixture\Config('ai_core/providers/local/endpoint', 'http://ollama:11434/', 'store', 'default')]
     #[\Magento\TestFramework\Fixture\Config('ai_core/providers/local/model', 'qwen3', 'store', 'default')]
     #[\Magento\TestFramework\Fixture\Config('ai_core/providers/local/num_ctx', '8192', 'store', 'default')]
-    public function testSchemaRequestConstrainsOutputAndUsesRequestedContextWindow(): void
+    public function testSchemaRequestUsesRequestedContext(): void
     {
         $this->respondWith(['done_reason' => 'stop', 'message' => ['content' => '{"summary":"Done","components":[]}']]);
 
@@ -45,7 +45,7 @@ class OllamaTest extends \PHPUnit\Framework\TestCase
     #[\Magento\TestFramework\Fixture\Config('ai_core/providers/local/endpoint', 'http://ollama:11434', 'store', 'default')]
     #[\Magento\TestFramework\Fixture\Config('ai_core/providers/local/model', 'qwen2.5vl', 'store', 'default')]
     #[\Magento\TestFramework\Fixture\Config('ai_core/providers/local/num_ctx', '16384', 'store', 'default')]
-    public function testJsonModeSendsImagesSeparatelyAndFallsBackToAiCoreContextWindow(): void
+    public function testJsonModeFallsBackToDefaultContext(): void
     {
         $this->respondWith(['done_reason' => 'stop', 'message' => ['content' => '{"items":[]}']]);
 
@@ -92,8 +92,8 @@ class OllamaTest extends \PHPUnit\Framework\TestCase
     protected function respondWith(array $response): void
     {
         $this->httpTransport->method('post')->willReturnCallback(
-            function (string $providerCode, string $url, array $headers, array $payload) use ($response): array {
-                $this->sentRequest = [$url, $headers, $payload];
+            function (\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest) use ($response): array {
+                $this->sentRequest = [$httpRequest->getUrl(), $httpRequest->getHeaders(), $httpRequest->getPayload()];
 
                 return $response;
             }

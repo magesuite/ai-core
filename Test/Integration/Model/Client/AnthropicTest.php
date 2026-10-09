@@ -24,7 +24,7 @@ class AnthropicTest extends \PHPUnit\Framework\TestCase
         $this->contentPartBuilder = $this->objectManager->get(\MageSuite\AiCore\Model\Request\ContentPartBuilder::class);
     }
 
-    public function testStructuredRequestSendsSchemaAndProviderOptions(): void
+    public function testRequestSendsSchemaAndOptions(): void
     {
         $this->respondWith(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => self::VALID_OUTPUT]]]);
 
@@ -51,7 +51,7 @@ class AnthropicTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(30, $timeout);
     }
 
-    public function testRequestWithoutOptionsSendsNoOptionalFields(): void
+    public function testRequestWithoutOptionsOmitsFields(): void
     {
         $this->respondWith(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => self::VALID_OUTPUT]]]);
 
@@ -74,7 +74,7 @@ class AnthropicTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('claude-opus-5', $this->sentRequest[2]['model']);
     }
 
-    public function testFilePartsAreSentAsDocumentAndImageBlocks(): void
+    public function testFilePartsAreSentAsBlocks(): void
     {
         $this->respondWith(['stop_reason' => 'end_turn', 'content' => []]);
 
@@ -122,7 +122,7 @@ class AnthropicTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($this->createClient()->send($this->createRequest())->isTruncated());
     }
 
-    public function testMissingApiKeyIsReportedWithoutRequest(): void
+    public function testMissingApiKeyIsReported(): void
     {
         $providerConfiguration = $this->createMock(\MageSuite\AiCore\Helper\Configuration\Providers\Anthropic::class);
         $providerConfiguration->method('getApiKey')->willReturn('');
@@ -140,8 +140,8 @@ class AnthropicTest extends \PHPUnit\Framework\TestCase
     protected function respondWith(array $response): void
     {
         $this->httpTransport->method('post')->willReturnCallback(
-            function (string $providerCode, string $url, array $headers, array $payload, int $timeout) use ($response): array {
-                $this->sentRequest = [$url, $headers, $payload, $timeout];
+            function (\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest) use ($response): array {
+                $this->sentRequest = [$httpRequest->getUrl(), $httpRequest->getHeaders(), $httpRequest->getPayload(), $httpRequest->getTimeout()];
 
                 return $response;
             }

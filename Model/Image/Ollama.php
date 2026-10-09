@@ -11,6 +11,7 @@ class Ollama extends \MageSuite\AiCore\Model\Image\AbstractGenerator
 
     public function __construct(
         protected \MageSuite\AiCore\Model\Client\HttpTransport $httpTransport,
+        protected \MageSuite\AiCore\Model\Data\HttpRequestFactory $httpRequestFactory,
         protected \MageSuite\AiCore\Helper\Configuration\Providers\Local $localConfiguration
     ) {
     }
@@ -26,22 +27,27 @@ class Ollama extends \MageSuite\AiCore\Model\Image\AbstractGenerator
         }
 
         $this->assertModelIsConfigured($request);
+        $this->assertReferenceImagesAreSupported($request);
 
-        $response = $this->httpTransport->post(
-            self::PROVIDER_CODE,
-            sprintf('%s%s', $endpoint, self::IMAGES_PATH),
-            [],
-            [
-                'model' => $request->getModel(),
-                'prompt' => $request->getPrompt(),
-                'size' => sprintf('%dx%d', $request->getWidth(), $request->getHeight()),
-                'response_format' => 'b64_json',
-                'n' => 1,
-            ],
-            $request->getTimeout(),
-            $request->getDebugLogger()
-        );
+        $response = $this->httpTransport->post($this->httpRequestFactory->create(['data' => [
+            \MageSuite\AiCore\Model\Data\HttpRequest::PROVIDER_CODE => self::PROVIDER_CODE,
+            \MageSuite\AiCore\Model\Data\HttpRequest::URL => sprintf('%s%s', $endpoint, self::IMAGES_PATH),
+            \MageSuite\AiCore\Model\Data\HttpRequest::PAYLOAD => $this->buildPayload($request),
+            \MageSuite\AiCore\Model\Data\HttpRequest::TIMEOUT => $request->getTimeout(),
+            \MageSuite\AiCore\Model\Data\HttpRequest::DEBUG_LOGGER => $request->getDebugLogger(),
+        ]]));
 
         return $this->decodeImage($response);
+    }
+
+    protected function buildPayload(\MageSuite\AiCore\Model\Data\ImageRequest $request): array
+    {
+        return [
+            'model' => $request->getModel(),
+            'prompt' => $request->getPrompt(),
+            'size' => sprintf('%dx%d', $request->getWidth(), $request->getHeight()),
+            'response_format' => 'b64_json',
+            'n' => 1,
+        ];
     }
 }

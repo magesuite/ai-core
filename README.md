@@ -67,3 +67,18 @@ $image = $this->imageGeneratorPool->getGenerator('openai')->generate(
 ```
 
 The image model is required: AI Core has no default image model, so the calling module configures it.
+
+To build the image from existing photos (e.g. a product placed in a new scene), pass them as reference images and check
+`canUseReferenceImages()` first:
+
+```php
+\MageSuite\AiCore\Model\Data\ImageRequest::REFERENCE_IMAGES => [
+    $this->contentPartBuilder->buildImage('image/jpeg', base64_encode($productPhoto)),
+],
+```
+
+| Generator | Reference images |
+|---|---|
+| `openai` | yes - sent as multipart `image[]` files to `/v1/images/edits` |
+| `openrouter` | yes - sent as `input_references` data URLs to `/api/v1/images`; the model must support them |
+| `local` | no - throws `LocalizedException` |

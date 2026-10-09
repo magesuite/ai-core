@@ -11,6 +11,7 @@ class OpenRouter extends \MageSuite\AiCore\Model\Image\AbstractGenerator
 
     public function __construct(
         protected \MageSuite\AiCore\Model\Client\HttpTransport $httpTransport,
+        protected \MageSuite\AiCore\Model\Data\HttpRequestFactory $httpRequestFactory,
         protected \MageSuite\AiCore\Helper\Configuration\Providers\OpenRouter $openRouterConfiguration
     ) {
     }
@@ -27,23 +28,47 @@ class OpenRouter extends \MageSuite\AiCore\Model\Image\AbstractGenerator
 
         $this->assertModelIsConfigured($request);
 
-        $response = $this->httpTransport->post(
-            self::PROVIDER_CODE,
-            self::API_URL,
-            ['Authorization' => sprintf('Bearer %s', $apiKey)],
-            [
-                'model' => $request->getModel(),
-                'prompt' => $request->getPrompt(),
-                'aspect_ratio' => $this->buildAspectRatio($request->getWidth(), $request->getHeight()),
-                'quality' => $request->getQuality(),
-                'output_format' => 'jpeg',
-                'n' => 1,
-            ],
-            $request->getTimeout(),
-            $request->getDebugLogger()
-        );
+        $response = $this->httpTransport->post($this->httpRequestFactory->create(['data' => [
+            \MageSuite\AiCore\Model\Data\HttpRequest::PROVIDER_CODE => self::PROVIDER_CODE,
+            \MageSuite\AiCore\Model\Data\HttpRequest::URL => self::API_URL,
+            \MageSuite\AiCore\Model\Data\HttpRequest::HEADERS => ['Authorization' => sprintf('Bearer %s', $apiKey)],
+            \MageSuite\AiCore\Model\Data\HttpRequest::PAYLOAD => $this->buildPayload($request),
+            \MageSuite\AiCore\Model\Data\HttpRequest::TIMEOUT => $request->getTimeout(),
+            \MageSuite\AiCore\Model\Data\HttpRequest::DEBUG_LOGGER => $request->getDebugLogger(),
+        ]]));
 
         return $this->decodeImage($response);
+    }
+
+    public function canUseReferenceImages(): bool
+    {
+        return true;
+    }
+
+    protected function buildPayload(\MageSuite\AiCore\Model\Data\ImageRequest $request): array
+    {
+        $payload = [
+            'model' => $request->getModel(),
+            'prompt' => $request->getPrompt(),
+            'aspect_ratio' => $this->buildAspectRatio($request->getWidth(), $request->getHeight()),
+            'quality' => $request->getQuality(),
+            'output_format' => 'jpeg',
+            'n' => 1,
+        ];
+
+        if (!$request->hasReferenceImages()) {
+            return $payload;
+        }
+
+        $payload['input_references'] = array_map(
+            fn (\MageSuite\AiCore\Model\Data\ContentPart $image): array => [
+                'type' => 'image_url',
+                'image_url' => ['url' => $this->buildDataUri($image)],
+            ],
+            $request->getReferenceImages()
+        );
+
+        return $payload;
     }
 
     protected function buildAspectRatio(int $width, int $height): string

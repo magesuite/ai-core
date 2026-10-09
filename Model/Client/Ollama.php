@@ -16,6 +16,7 @@ class Ollama implements \MageSuite\AiCore\Api\ClientInterface
 
     public function __construct(
         protected \MageSuite\AiCore\Model\Client\HttpTransport $httpTransport,
+        protected \MageSuite\AiCore\Model\Data\HttpRequestFactory $httpRequestFactory,
         protected \MageSuite\AiCore\Helper\Configuration\Providers\Local $providerConfiguration,
         protected \MageSuite\AiCore\Model\Data\ResponseFactory $responseFactory
     ) {
@@ -31,14 +32,14 @@ class Ollama implements \MageSuite\AiCore\Api\ClientInterface
             );
         }
 
-        $response = $this->httpTransport->post(
-            self::PROVIDER_CODE,
-            sprintf('%s%s', $endpoint, self::CHAT_PATH),
-            [],
-            $this->buildPayload($request),
-            $request->getTimeout(),
-            $request->getDebugLogger()
-        );
+        $response = $this->httpTransport->post($this->httpRequestFactory->create(['data' => [
+            \MageSuite\AiCore\Model\Data\HttpRequest::PROVIDER_CODE => self::PROVIDER_CODE,
+            \MageSuite\AiCore\Model\Data\HttpRequest::URL => sprintf('%s%s', $endpoint, self::CHAT_PATH),
+            \MageSuite\AiCore\Model\Data\HttpRequest::HEADERS => [],
+            \MageSuite\AiCore\Model\Data\HttpRequest::PAYLOAD => $this->buildPayload($request),
+            \MageSuite\AiCore\Model\Data\HttpRequest::TIMEOUT => $request->getTimeout(),
+            \MageSuite\AiCore\Model\Data\HttpRequest::DEBUG_LOGGER => $request->getDebugLogger(),
+        ]]));
 
         return $this->responseFactory->create(['data' => [
             \MageSuite\AiCore\Model\Data\Response::TEXT => (string) ($response['message']['content'] ?? ''),
