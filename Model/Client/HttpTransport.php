@@ -28,7 +28,7 @@ class HttpTransport
             'payload' => $this->payloadRedactor->redact($httpRequest->getPayload()),
         ]);
 
-        return $this->send($httpRequest, $this->json->serialize($httpRequest->getPayload()), self::CONTENT_TYPE_JSON);
+        return $this->send($httpRequest, fn (): string => $this->json->serialize($httpRequest->getPayload()), self::CONTENT_TYPE_JSON);
     }
 
     /**
@@ -43,21 +43,20 @@ class HttpTransport
         ]);
 
         $boundary = $this->multipartBodyBuilder->createBoundary();
-        $body = $this->multipartBodyBuilder->build($httpRequest, $boundary);
 
-        return $this->send($httpRequest, $body, sprintf(self::CONTENT_TYPE_MULTIPART, $boundary));
+        return $this->send($httpRequest, fn (): string => $this->multipartBodyBuilder->build($httpRequest, $boundary), sprintf(self::CONTENT_TYPE_MULTIPART, $boundary));
     }
 
     /**
      * @throws \Magento\Framework\Exception\LocalizedException
      */
-    protected function send(\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest, string $body, string $contentType): array
+    protected function send(\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest, callable $bodyBuilder, string $contentType): array
     {
         $providerCode = $httpRequest->getProviderCode();
         $curl = $this->createCurl($httpRequest->getHeaders(), $contentType, $httpRequest->getTimeout());
 
         try {
-            $curl->post($httpRequest->getUrl(), $body);
+            $curl->post($httpRequest->getUrl(), $bodyBuilder());
         } catch (\Exception $exception) {
             $this->logger->error(sprintf('AI %s request failed: %s', $providerCode, $exception->getMessage()));
 

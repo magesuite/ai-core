@@ -99,6 +99,18 @@ class HttpTransportTest extends \PHPUnit\Framework\TestCase
         $this->createTransport()->post($this->createHttpRequest('openai'));
     }
 
+    public function testInvalidPayloadIsReportedAsError(): void
+    {
+        $this->curl->expects($this->never())->method('post');
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with($this->stringStartsWith('AI ollama request failed:'));
+
+        $this->expectException(\Magento\Framework\Exception\LocalizedException::class);
+        $this->expectExceptionMessage('The AI service could not be reached. Please try again later.');
+
+        $this->createTransport($logger)->post($this->createHttpRequest('ollama', ['prompt' => "invalid \xB1\x31 UTF-8"]));
+    }
+
     public function testConfiguredTimeoutIsApplied(): void
     {
         $this->respondWith(200, '{}');
@@ -145,13 +157,13 @@ class HttpTransportTest extends \PHPUnit\Framework\TestCase
         $this->curl->method('getBody')->willReturn($body);
     }
 
-    protected function createTransport(): \MageSuite\AiCore\Model\Client\HttpTransport
+    protected function createTransport(?\Psr\Log\LoggerInterface $logger = null): \MageSuite\AiCore\Model\Client\HttpTransport
     {
         $curlFactory = $this->createMock(\Magento\Framework\HTTP\Client\CurlFactory::class);
         $curlFactory->method('create')->willReturn($this->curl);
-
         return $this->objectManager->create(\MageSuite\AiCore\Model\Client\HttpTransport::class, [
             'curlFactory' => $curlFactory,
+            'logger' => $logger ?? $this->createMock(\Psr\Log\LoggerInterface::class),
         ]);
     }
 
