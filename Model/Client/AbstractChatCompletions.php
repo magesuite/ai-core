@@ -11,6 +11,7 @@ abstract class AbstractChatCompletions implements \MageSuite\AiCore\Api\ClientIn
 
     public function __construct(
         protected \MageSuite\AiCore\Model\Client\HttpTransport $httpTransport,
+        protected \MageSuite\AiCore\Model\Data\HttpRequestFactory $httpRequestFactory,
         protected \MageSuite\AiCore\Helper\Configuration\Providers\AbstractProvider $providerConfiguration,
         protected \MageSuite\AiCore\Model\Data\ResponseFactory $responseFactory
     ) {
@@ -37,14 +38,14 @@ abstract class AbstractChatCompletions implements \MageSuite\AiCore\Api\ClientIn
             );
         }
 
-        $response = $this->httpTransport->post(
-            $this->getProviderCode(),
-            $this->getApiUrl(),
-            ['Authorization' => sprintf('Bearer %s', $apiKey)],
-            $this->buildPayload($request),
-            $request->getTimeout(),
-            $request->getDebugLogger()
-        );
+        $response = $this->httpTransport->post($this->httpRequestFactory->create(['data' => [
+            \MageSuite\AiCore\Model\Data\HttpRequest::PROVIDER_CODE => $this->getProviderCode(),
+            \MageSuite\AiCore\Model\Data\HttpRequest::URL => $this->getApiUrl(),
+            \MageSuite\AiCore\Model\Data\HttpRequest::HEADERS => ['Authorization' => sprintf('Bearer %s', $apiKey)],
+            \MageSuite\AiCore\Model\Data\HttpRequest::PAYLOAD => $this->buildPayload($request),
+            \MageSuite\AiCore\Model\Data\HttpRequest::TIMEOUT => $request->getTimeout(),
+            \MageSuite\AiCore\Model\Data\HttpRequest::DEBUG_LOGGER => $request->getDebugLogger(),
+        ]]));
         $choice = (array) ($response['choices'][0] ?? []);
 
         return $this->responseFactory->create(['data' => [

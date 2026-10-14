@@ -13,6 +13,7 @@ class ImageRequest extends \Magento\Framework\DataObject
     public const string QUALITY = 'quality';
     public const string TIMEOUT = 'timeout';
     public const string DEBUG_LOGGER = 'debug_logger';
+    public const string REFERENCE_IMAGES = 'reference_images';
 
     public function getPrompt(): string
     {
@@ -42,6 +43,22 @@ class ImageRequest extends \Magento\Framework\DataObject
     public function getTimeout(): int
     {
         return (int) $this->_getData(self::TIMEOUT);
+    }
+
+    /**
+     * @return \MageSuite\AiCore\Model\Data\ContentPart[]
+     */
+    public function getReferenceImages(): array
+    {
+        return array_values(array_filter(
+            (array) $this->_getData(self::REFERENCE_IMAGES),
+            fn ($contentPart): bool => $contentPart instanceof \MageSuite\AiCore\Model\Data\ContentPart && $contentPart->isImage()
+        ));
+    }
+
+    public function hasReferenceImages(): bool
+    {
+        return $this->getReferenceImages() !== [];
     }
 
     public function getDebugLogger(): ?\Psr\Log\LoggerInterface

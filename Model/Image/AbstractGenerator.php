@@ -6,6 +6,27 @@ namespace MageSuite\AiCore\Model\Image;
 
 abstract class AbstractGenerator implements \MageSuite\AiCore\Api\ImageGeneratorInterface
 {
+    protected const string DATA_URI = 'data:%s;base64,%s';
+
+    public function canUseReferenceImages(): bool
+    {
+        return false;
+    }
+
+    /**
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    protected function assertReferenceImagesAreSupported(\MageSuite\AiCore\Model\Data\ImageRequest $request): void
+    {
+        if ($request->hasReferenceImages() && !$this->canUseReferenceImages()) {
+            throw new \Magento\Framework\Exception\LocalizedException(__('This image provider does not accept reference images.'));
+        }
+    }
+
+    protected function buildDataUri(\MageSuite\AiCore\Model\Data\ContentPart $image): string
+    {
+        return sprintf(self::DATA_URI, $image->getMimeType(), $image->getBase64Data());
+    }
     /**
      * @throws \Magento\Framework\Exception\LocalizedException
      */

@@ -15,4 +15,9 @@ interface ImageGeneratorInterface
      * @throws \Magento\Framework\Exception\LocalizedException
      */
     public function generate(\MageSuite\AiCore\Model\Data\ImageRequest $request): string;
+
+    /**
+     * @return bool
+     */
+    public function canUseReferenceImages(): bool;
 }

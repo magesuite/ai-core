@@ -20,6 +20,7 @@ class Anthropic implements \MageSuite\AiCore\Api\ClientInterface
 
     public function __construct(
         protected \MageSuite\AiCore\Model\Client\HttpTransport $httpTransport,
+        protected \MageSuite\AiCore\Model\Data\HttpRequestFactory $httpRequestFactory,
         protected \MageSuite\AiCore\Helper\Configuration\Providers\Anthropic $providerConfiguration,
         protected \MageSuite\AiCore\Model\Data\ResponseFactory $responseFactory
     ) {
@@ -35,14 +36,14 @@ class Anthropic implements \MageSuite\AiCore\Api\ClientInterface
             );
         }
 
-        $response = $this->httpTransport->post(
-            self::PROVIDER_CODE,
-            self::API_URL,
-            $this->buildHeaders($apiKey, $request),
-            $this->buildPayload($request),
-            $request->getTimeout(),
-            $request->getDebugLogger()
-        );
+        $response = $this->httpTransport->post($this->httpRequestFactory->create(['data' => [
+            \MageSuite\AiCore\Model\Data\HttpRequest::PROVIDER_CODE => self::PROVIDER_CODE,
+            \MageSuite\AiCore\Model\Data\HttpRequest::URL => self::API_URL,
+            \MageSuite\AiCore\Model\Data\HttpRequest::HEADERS => $this->buildHeaders($apiKey, $request),
+            \MageSuite\AiCore\Model\Data\HttpRequest::PAYLOAD => $this->buildPayload($request),
+            \MageSuite\AiCore\Model\Data\HttpRequest::TIMEOUT => $request->getTimeout(),
+            \MageSuite\AiCore\Model\Data\HttpRequest::DEBUG_LOGGER => $request->getDebugLogger(),
+        ]]));
         $stopReason = (string) ($response['stop_reason'] ?? '');
 
         return $this->responseFactory->create(['data' => [

@@ -20,7 +20,7 @@ class ChatCompletionsTest extends \PHPUnit\Framework\TestCase
         $this->contentPartBuilder = $this->objectManager->get(\MageSuite\AiCore\Model\Request\ContentPartBuilder::class);
     }
 
-    public function testOpenAiRequestUsesStrictJsonSchemaResponseFormat(): void
+    public function testOpenAiUsesStrictJsonSchema(): void
     {
         $this->respondWith($this->buildResponse(self::VALID_OUTPUT, 'stop'));
 
@@ -49,7 +49,7 @@ class ChatCompletionsTest extends \PHPUnit\Framework\TestCase
         ], $payload['response_format']);
     }
 
-    public function testOpenRouterRequiresStructuredOutputSupportOnlyForSchemaRequests(): void
+    public function testOpenRouterRequiresSchemaSupport(): void
     {
         $this->respondWith($this->buildResponse(self::VALID_OUTPUT, 'stop'));
         $client = $this->createClient(
@@ -127,8 +127,8 @@ class ChatCompletionsTest extends \PHPUnit\Framework\TestCase
     protected function respondWith(array $response): void
     {
         $this->httpTransport->method('post')->willReturnCallback(
-            function (string $providerCode, string $url, array $headers, array $payload) use ($response): array {
-                $this->sentRequest = [$url, $headers, $payload];
+            function (\MageSuite\AiCore\Model\Data\HttpRequest $httpRequest) use ($response): array {
+                $this->sentRequest = [$httpRequest->getUrl(), $httpRequest->getHeaders(), $httpRequest->getPayload()];
 
                 return $response;
             }
