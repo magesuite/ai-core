@@ -13,6 +13,12 @@
         </arguments>
     </type>
 
+    <type name="MageSuite\AiCore\Model\Client\HttpTransport">
+        <arguments>
+            <argument name="serializer" xsi:type="object">MageSuite\AiCore\Model\Client\Serializer\Json</argument>
+        </arguments>
+    </type>
+
     <type name="MageSuite\AiCore\Model\Client\OpenAi">
         <arguments>
             <argument name="providerConfiguration" xsi:type="object">MageSuite\AiCore\Helper\Configuration\Providers\OpenAi</argument>
