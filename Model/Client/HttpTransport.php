@@ -11,7 +11,7 @@ class HttpTransport
 
     public function __construct(
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
-        protected \Magento\Framework\Serialize\Serializer\Json $json,
+        protected \Magento\Framework\Serialize\SerializerInterface $serializer,
         protected \MageSuite\AiCore\Model\Client\PayloadRedactor $payloadRedactor,
         protected \MageSuite\AiCore\Model\Client\MultipartBodyBuilder $multipartBodyBuilder,
         protected \Psr\Log\LoggerInterface $logger
@@ -28,7 +28,7 @@ class HttpTransport
             'payload' => $this->payloadRedactor->redact($httpRequest->getPayload()),
         ]);
 
-        return $this->send($httpRequest, fn (): string => $this->json->serialize($httpRequest->getPayload()), self::CONTENT_TYPE_JSON);
+        return $this->send($httpRequest, fn (): string => $this->serializer->serialize($httpRequest->getPayload()), self::CONTENT_TYPE_JSON);
     }
 
     /**
@@ -141,7 +141,7 @@ class HttpTransport
     protected function unserialize(string $body): ?array
     {
         try {
-            $response = $this->json->unserialize($body);
+            $response = $this->serializer->unserialize($body);
         } catch (\InvalidArgumentException $exception) {
             return null;
         }
